@@ -68,7 +68,7 @@ def get_all_apis(
     db: Session = Depends(get_db)
 ):
 
-    query = db.query(API)
+    query = db.query(API).filter(API.status == "approved")
 
 
     if search:
@@ -126,7 +126,8 @@ def get_api(
 ):
 
     api = db.query(API).filter(
-        API.id == api_id
+        API.id == api_id,
+        API.status == "approved"
     ).first()
 
     if not api:
@@ -267,6 +268,7 @@ def popular_apis(
             APIUsage,
             API.id == APIUsage.api_id
         )
+        .filter(API.status == "approved")
         .group_by(
             API.id
         )
@@ -315,6 +317,7 @@ def top_rated_apis(
             Review,
             API.id == Review.api_id
         )
+        .filter(API.status == "approved")
         .group_by(
             API.id
         )
@@ -354,6 +357,7 @@ def recent_apis(
 
     apis = (
         db.query(API)
+        .filter(API.status == "approved")
         .order_by(
             API.created_at.desc()
         )

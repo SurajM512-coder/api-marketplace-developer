@@ -41,7 +41,8 @@ def subscribe_api(
 
 
     api = db.query(API).filter(
-        API.id == api_id
+        API.id == api_id,
+        API.status == "approved"
     ).first()
 
 

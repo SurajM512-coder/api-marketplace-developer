@@ -27,11 +27,19 @@ from schemas.user_schema import (
 from services.email_service import send_verification_email
 
 from services.auth import (
-    get_current_user,
+    get_current_user_data,
     require_developer,
     require_admin
 )
 from fastapi import Depends
+
+
+def require_self_or_admin(current_user: User, user_id: int):
+    if current_user.id != user_id and current_user.role != UserRole.admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to access this user"
+        )
 
 
 @router.post("/register")
@@ -65,6 +73,7 @@ def register_user(
         name=user.name,
         email=user.email,
         password=hash_password(user.password),
+        role=user.role,
         email_verified=False,
         verification_token=token
     )
@@ -91,7 +100,7 @@ def register_user(
     response_model=list[UserResponse]
 )
 def get_users(
-    current_user: str = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     return db.query(User).all()
@@ -104,8 +113,11 @@ def get_users(
 )
 def get_user(
     id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_data)
 ):
+
+    require_self_or_admin(current_user, id)
 
     user = db.query(User).filter(
         User.id == id
@@ -129,8 +141,17 @@ def get_user(
 def update_user(
     id: int,
     updated_user: UserUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_data)
 ):
+
+    require_self_or_admin(current_user, id)
+
+    if updated_user.role is not None and current_user.role != UserRole.admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Only admins can change roles"
+        )
 
     user = db.query(User).filter(
         User.id == id
@@ -183,7 +204,9 @@ def delete_user(
 
     id: int,
 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(require_admin)
 
 ):
 

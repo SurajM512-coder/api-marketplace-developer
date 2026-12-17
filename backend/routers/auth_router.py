@@ -49,6 +49,12 @@ def login_user(
             "message": "Incorrect password"
         }
 
+    if not db_user.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Account disabled"
+        )
+
     if not db_user.email_verified:
         raise HTTPException(
            status_code=403,

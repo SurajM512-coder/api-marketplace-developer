@@ -58,7 +58,6 @@ class UserResponse(BaseModel):
     email: EmailStr
     role: UserRole
     email_verified: bool
-    verification_token: str | None = None
     created_at: datetime
     updated_at: datetime
 
